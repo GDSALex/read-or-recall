@@ -1,0 +1,6 @@
+numpy
+torch
+opencv-python-headless
+tifffile
+zarr>=3
+urllib3
