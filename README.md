@@ -64,7 +64,8 @@ The Vesuvius Challenge's open data has 68 ink maps made with Reader V3, and 28 o
 * The change comes from moving the windows and not from my program: with the windows in place, my reading of PHerc0343P 20250511003658 has a correlation of 0.997 with the published map.
 * The new maps are 0 where there is no papyrus.
 
-The 28, one by one, are in [docs/reread.csv](docs/reread.csv). These numbers are of the whole map against the published file, so they are not the same as those of `check`, which looks only at the
+The 28, one by one, are in [docs/reread.csv](docs/reread.csv). There, `ink_published` and `ink_reread` are the part of the surface at 0.5 or more in each map, and the last two columns count only the
+ink of one map that falls below 0.25 in the other. They are almost always 0, because the ink fades more than it disappears. These numbers are of the whole map against the published file, so they are not the same as those of `check`, which looks only at the
 windows with the clearest ink and makes both readings itself.
 
 ## Can training avoid it?
