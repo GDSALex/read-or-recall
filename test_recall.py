@@ -64,6 +64,15 @@ with tempfile.TemporaryDirectory() as d:
     z = zarr.create_array(os.path.join(src, '0'), shape=layers.shape, chunks=(17, 128, 128), dtype='u1', zarr_format=2)
     z[:] = layers
     open(os.path.join(src, '.zgroup'), 'w').write('{"zarr_format": 2}')
+    m = {}
+    for name, f in (('honest', honest), ('parrot', parrot)):
+        R.Reader9um = lambda *_, f=f: f                                       # the command with an invented reader in the place of the model
+        for k in (0, R.SHIFT):
+            o = os.path.join(d, f'{name}{k}.tif')
+            R.main(['read', src, o, '--model', '-', '--shift', str(k), '--side', str(SIDE), '--stride', '48'])
+            m[name, k] = tifffile.imread(o)[R.SHIFT:, R.SHIFT:].astype(float)
+    T.append(ok('read: moved, the one that remembers gives the same map as the one that reads', m['parrot', R.SHIFT].shape == (H - R.SHIFT, W - R.SHIFT) and np.abs(m['parrot', R.SHIFT] - m['honest', R.SHIFT]).max() <= 1))
+    T.append(ok('read: in place it does not', R.similarity(m['parrot', 0], m['honest', 0]) < R.LIMIT and np.abs(m['honest', 0] - m['honest', R.SHIFT]).max() <= 1))
     R.main(['trim', src, os.path.join(d, 'b.zarr')])
     t = np.asarray(zarr.open_array(os.path.join(d, 'b.zarr', '0'), mode='r')[:])
     T.append(ok('trim only takes the first rows and columns away', np.array_equal(t, layers[:, R.SHIFT:, R.SHIFT:])))

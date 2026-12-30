@@ -46,6 +46,26 @@ Reader V4 learned from the same surfaces, so this shows agreement with a reader 
 None of this touches the results that the authors of Reader V3 and Argus V3 give, which are on surfaces their models never saw. They are good readers, and it is because they are public,
 with their training lists inside, that this could be measured.
 
+## The published maps of training surfaces, read again
+
+The Vesuvius Challenge's open data has 68 ink maps made with Reader V3, and 28 of them are of surfaces that were in its training set. Nothing in their metadata says so
+([ScrollPrize/villa#3229](https://github.com/ScrollPrize/villa/issues/3229)). I have read the 28 again with every window moved 4 pixels. They are the same size as the published ones, and are
+**[here, to download](https://github.com/GDSALex/read-or-recall/releases/tag/maps-2026-12-30)**.
+
+![Two places of PHerc0343P in the published map and read again](docs/reread.png)
+
+*Above, segment 20250902170441; below, 20250511003658. Dark is ink. They are the 900 x 700 pixels of each map where most ink is lost.*
+
+* Where the published map draws whole, sharp strokes, the new one sees blurred spots, and in some places a different shape. The ink is still there in part. What goes away is the
+  certainty, and with it the clean outline that invites one to read a letter.
+* **It is a problem of a few maps, not of all.** Correlation between the published map and the new one, near the ink: below 0.90 in 3, between 0.90 and 0.95 in 8, above 0.95 in 17. Six of
+  the seven lowest are of PHerc0343P, where the surface marked as ink (0.5 or more) falls from 3.2 to 1.6 % in one segment, from 8.1 to 5.2 % in another and from 3.2 to 2.0 % in a third.
+  In most maps of PHerc0009B and PHerc0814 it hardly changes.
+* The new maps are 0 where there is no papyrus.
+
+The 28, one by one, are in [docs/reread.csv](docs/reread.csv). These numbers are of the whole map against the published file, so they are not the same as those of `check`, which looks only at the
+windows with the clearest ink and makes both readings itself.
+
 ## Can training avoid it?
 
 Partly. I added an option to villa's trainer that starts every training window at a random place inside the step instead of always at the same one:
@@ -89,6 +109,12 @@ For example, a training surface that is found out and a new one that passes:
 About a minute per surface without a graphics card (i7-14700F), 17 seconds with one (RTX 4070). `--box Y X H W` also draws both readings of a part, with Y and X multiples of `--step`.
 It works with the checkpoints of the `ink_9um` family: Reader V3, Argus V3, Reader V4 and those trained with the same network.
 
+**To make the whole map without the memory**, with the windows moved 4 pixels, the same size as the surface:
+
+    python recall.py read SURFACE_VOLUME MAP.tif --model reader-v3.pth
+
+With `--shift 0` it is the usual map. A surface of 4,600 x 24,000 pixels takes about a minute and a half with an RTX 4070.
+
 **For any other program or model**, take away the first 4 rows and columns of the surface and read it as always:
 
     python recall.py trim SURFACE.zarr TRIMMED.zarr
@@ -110,4 +136,4 @@ It works with the checkpoints of the `ink_9um` family: Reader V3, Argus V3, Read
 
 ## Related
 
-The labels of the training surfaces are those of [reader-v2-labels](https://huggingface.co/datasets/domenicor046/reader-v2-labels) (MIT); the surfaces, scans and the labels of PHerc0841 are the Vesuvius Challenge's open data. MIT licence.
+The labels of the training surfaces are those of [reader-v2-labels](https://huggingface.co/datasets/domenicor046/reader-v2-labels) (MIT); the surfaces, scans and the labels of PHerc0841 are the Vesuvius Challenge's open data. MIT licence. The maps of the release are made from that open data and carry its licence, CC BY-NC 4.0.

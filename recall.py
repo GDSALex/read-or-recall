@@ -4,6 +4,7 @@ A reader that has learned the labels of a surface by heart gives them back only 
 training. Move the windows a few pixels and the papyrus is the same, but the memory no longer fits. No labels are needed.
 
   python recall.py check SURFACE_VOLUME... --model reader.pth     both readings of each surface, and what they say
+  python recall.py read SURFACE_VOLUME MAP.tif --model reader.pth the whole ink map with the windows moved, so that it cannot be remembered
   python recall.py trim SURFACE_VOLUME.zarr OUT.zarr              the same surface without its first 4 rows and columns, for any other program
   python recall.py compare MAP.tif MAP_OF_THE_TRIMMED.tif         the two ink maps of that program, side by side
 """
@@ -161,6 +162,48 @@ def check(a):
     return found
 
 
+def read_map(a):
+    """The ink map of a whole surface, same size as the surface, with every window moved by --shift pixels."""
+    import cv2
+    import ct
+    import tifffile
+    if a.shift % 8 == 0:
+        print(f'note: windows moved by {a.shift}, a multiple of 8, can still be remembered', flush=True)
+    read, v, t = Reader9um(a.model, a.device, a.batch), ct.Volume(a.surface, ram_mb=3000, threads=24), time.time()
+    h, w = v.shape[1:]
+    z = v.shape[0] // 2 - 8 + a.depth
+    if z < 0 or z + 17 > v.shape[0]:
+        sys.exit(f'{a.surface}: {v.shape[0]} layers, 17 are needed')
+    r = np.hanning(a.side + 2)[1:-1]
+    r = (r[:, None] * r[None]).astype(np.float32)
+    s, c, on = np.zeros((h + a.side, w + a.side), np.float32), np.zeros((h + a.side, w + a.side), np.float32), np.zeros((h + a.side, w + a.side), bool)
+    rows, n = range(a.shift, max(a.shift + 1, h - a.side // 6), a.stride), 0
+    with ThreadPoolExecutor(1) as pool:                                       # the next strip comes while this one is read
+        def strip(y):
+            b = np.zeros((17, a.side, w + a.side), np.uint8)
+            q = min(y + a.side, h)
+            b[:, :q - y, :w] = v.read((z, y, 0), (z + 17, q, w))
+            return b[::-1].copy() if a.reversed else b
+        later = pool.submit(strip, rows[0])
+        for k, y in enumerate(rows):
+            b = later.result()
+            later = pool.submit(strip, rows[k + 1]) if k + 1 < len(rows) else None
+            on[y:y + a.side] |= b[8] > 0
+            X = [x for x in range(a.shift, max(a.shift + 1, w - a.side // 6), a.stride) if (b[8, :, x:x + a.side] > 0).mean() > .01]
+            for x, p in zip(X, read([b[:, :, x:x + a.side] for x in X])):
+                s[y:y + a.side, x:x + a.side] += p * r
+                c[y:y + a.side, x:x + a.side] += r
+            n += len(X)
+            if k % 10 == 0:
+                print(f'  row {k + 1} of {len(rows)}, {n} windows, {time.time() - t:.0f} s', flush=True)
+    m = np.round(np.clip(s / np.maximum(c, 1e-6), 0, 1) * on * 255)[:h, :w].astype(np.uint8)
+    tifffile.imwrite(a.out, m, compression='deflate', tile=(512, 512))
+    if a.small:
+        cv2.imwrite(os.path.splitext(a.out)[0] + '-ds8.jpg', cv2.resize(m, None, fx=1 / 8, fy=1 / 8, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    print(f'{a.out}: {m.shape}, {n} windows, {time.time() - t:.0f} s', flush=True)
+    return m
+
+
 def trim(a):
     """Every level-0 pixel keeps its value; only the first rows and columns go. The lower levels of the pyramid are left out."""
     import ct
@@ -209,6 +252,18 @@ def main(argv=None):
     c.add_argument('--out', help='folder for recall.json and the pictures')
     c.add_argument('--device')
     c.add_argument('--batch', type=int, default=8)
+    r = s.add_parser('read')
+    r.add_argument('surface', help='surface volume (OME-Zarr), folder or https address')
+    r.add_argument('out', help='ink map, 8-bit TIFF of the size of the surface')
+    r.add_argument('--model', required=True)
+    r.add_argument('--shift', type=int, default=SHIFT, help='pixels that all the windows are moved; 0 is the usual map')
+    r.add_argument('--side', type=int, default=384)
+    r.add_argument('--stride', type=int, default=192, help='pixels between windows (192, as in the published maps)')
+    r.add_argument('--depth', type=int, default=0)
+    r.add_argument('--reversed', action='store_true')
+    r.add_argument('--small', action='store_true', help='also a small jpg, 8 times smaller')
+    r.add_argument('--device')
+    r.add_argument('--batch', type=int, default=8)
     t = s.add_parser('trim')
     t.add_argument('surface')
     t.add_argument('out')
@@ -219,7 +274,7 @@ def main(argv=None):
     m.add_argument('--shift', type=int, default=SHIFT)
     m.add_argument('--out', help='picture with both')
     a = p.parse_args(argv)
-    return dict(check=check, trim=trim, compare=compare)[a.what](a)
+    return dict(check=check, read=read_map, trim=trim, compare=compare)[a.what](a)
 
 
 if __name__ == '__main__':
