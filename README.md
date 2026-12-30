@@ -18,7 +18,7 @@ but the memory no longer fits.
 
 ## What I found
 
-**With the labels in hand.** Average precision of Reader V3 against human labels, with the windows moved 0, 4, 8 and 12 pixels:
+**With the labels in hand.** Average precision of Reader V3 against the labels, with the windows moved 0, 4, 8 and 12 pixels:
 
 | | 0 px | 4 px | 8 px | 12 px |
 |---|---|---|---|---|
@@ -104,6 +104,8 @@ It works with the checkpoints of the `ink_9um` family: Reader V3, Argus V3, Read
   trained with.
 * The moved reading of a training surface is more honest, but it is not a test on unseen data. For comparing models there is no substitute for surfaces that none of them has seen.
 * Only 8-pixel steps bring the memory back. I have measured it and not explained it. For a network with other strides the distance could be another; try several with `--shift` in `trim`.
+* The training labels were made from the team's ink maps of a finer scan of the same surfaces, so they are the output of another model and not the work of people. A lower precision
+  against them means that the reading is further from what was taught, not always that it is further from the ink.
 * The labels of the new surfaces come from the 2.4 µm scan and mark less than what the reader finds, hence their low precision. What counts there is that it does not change.
 
 ## Related
