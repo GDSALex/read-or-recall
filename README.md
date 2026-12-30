@@ -69,6 +69,14 @@ also expected the similarity between both readings to tell the two trainings apa
     pip install -r requirements.txt
     python recall.py check SURFACE_VOLUME... --model reader-v3.pth --out result
 
+For example, a training surface that is found out and a new one that passes:
+
+    curl -LO https://huggingface.co/domenicor046/reader-v3/resolve/main/reader-v3.pth
+    python recall.py check https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0343P/segments/20250902170441--4_b2/surface-volumes/8.64um-1.2m-116keV-volume-20250521134555.zarr https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/PHerc0841/segments/20260220213127-w00/surface-volumes/9.366um-1.2m-113keV-volume-20250821151531.zarr --model reader-v3.pth --out result
+
+    20250902170441--4_b2       moved 8 px 0.980   moved 4 px 0.706   REMEMBERS: part of this map is not a reading
+    20260220213127-w00         moved 8 px 0.992   moved 4 px 0.973   reads
+
 `SURFACE_VOLUME` is a rendered surface (OME-Zarr), a folder or its https address; only the blocks needed are downloaded. It takes the windows with the clearest ink, reads each one in place,
 8 pixels further (where nothing should change) and 4 pixels further, and says one of these:
 
