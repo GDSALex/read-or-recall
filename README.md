@@ -61,6 +61,7 @@ The Vesuvius Challenge's open data has 68 ink maps made with Reader V3, and 28 o
 * **It is a problem of a few maps, not of all.** Correlation between the published map and the new one, near the ink: below 0.90 in 3, between 0.90 and 0.95 in 8, above 0.95 in 17. Six of
   the seven lowest are of PHerc0343P, where the surface marked as ink (0.5 or more) falls from 3.2 to 1.6 % in one segment, from 8.1 to 5.2 % in another and from 3.2 to 2.0 % in a third.
   In most maps of PHerc0009B and PHerc0814 it hardly changes.
+* The change comes from moving the windows and not from my program: with the windows in place, my reading of PHerc0343P 20250511003658 has a correlation of 0.997 with the published map.
 * The new maps are 0 where there is no papyrus.
 
 The 28, one by one, are in [docs/reread.csv](docs/reread.csv). These numbers are of the whole map against the published file, so they are not the same as those of `check`, which looks only at the
